@@ -24,8 +24,8 @@ router.get('/', async (req, res) => {
         res.json({
             proposedBy: 'Pradeep Kumar N',
             proposerMembershipNo: 'KAR/12481/5/5289/182072/2013-14/L',
-            branch: 'Bangalore',
-            state: 'Karnataka',
+            branch: 'Warangal',
+            state: 'Telangana',
             eventPaymentQr: '',
             eventUpiId: ''
         });
@@ -42,6 +42,7 @@ router.post('/', adminAuth, eventUpload, async (req, res) => {
         const updateData = { 
             proposedBy, 
             proposerMembershipNo, 
+            branch,
             state, 
             eventUpiId,
             updatedAt: Date.now() 
@@ -53,18 +54,12 @@ router.post('/', adminAuth, eventUpload, async (req, res) => {
             updateData.eventPaymentQr = '';
         }
 
-        if (config) {
-            // Update
-            config = await Config.findOneAndUpdate(
-                { _id: config.id },
-                { $set: updateData },
-                { new: true }
-            );
-        } else {
-            // Create
-            config = new Config(updateData);
-            await config.save();
-        }
+        // Always update the first document found or create a new one
+        config = await Config.findOneAndUpdate(
+            {}, 
+            { $set: updateData }, 
+            { new: true, upsert: true, setDefaultsOnInsert: true }
+        );
         res.json(config);
     } catch (err) {
         console.error(err.message);
